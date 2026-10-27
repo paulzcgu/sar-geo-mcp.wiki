@@ -11,7 +11,7 @@
 
 ## How it works
 
-Domain module: `planning/parking.py`. The sites themselves are fetched at staging time by `terrain/linear.py`.
+Domain module: `planning/parking.py`. The sites themselves are fetched at staging time by `sources/osm.py` and classified by `terrain/linear.py`.
 
 - **Two kinds.** `parking` is a lot OpenStreetMap has mapped as parking. `hardstand` is a public site whose parking OpenStreetMap has not mapped: a school, place of worship, community centre, park, sports centre, sports pitch, recreation ground, picnic site, or rest area.
 - **Hardstand only where no lot is mapped.** A hardstand that contains a mapped lot is not offered: the lot is the better answer, and two rows for one place sends two teams to the same asphalt.

@@ -12,7 +12,7 @@ No scenario calls it. Use it beside [[Hasty lines and boundaries|Hasty-lines-and
 
 ## How it works
 
-Feature wrapper: `src/sar_geo_mcp/features/unmarked_paths.py`. Domain: `src/sar_geo_mcp/planning/unmarked_paths.py`, with `planning/agency_ways.py`, `planning/imagery.py`, `terrain/unmarked.py`, `terrain/bridges.py` and `terrain/lineaments.py`.
+Feature wrapper: `src/sar_geo_mcp/features/unmarked_paths.py`. Domain: `src/sar_geo_mcp/planning/unmarked_paths.py`, with `sources/agency.py` (the inventories), `sources/naip.py` and `planning/imagery.py` (the imagery check), `terrain/unmarked.py`, `terrain/bridges.py` and `terrain/lineaments.py`.
 
 1. **Fetch the agency layers** for the staged box and cache them with the ground (`agency_ways.json`). A source that answered is reused until `refresh=True`; a failed one is asked again next call.
 2. **Keep what is unmarked.** Each agency piece farther than 25 m from every mapped trail, track or road for at least `min_length_m` is kept. An agency road under a mapped power line is still unmarked: only ways a person travels count as mapped.

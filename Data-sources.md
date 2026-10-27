@@ -1,4 +1,4 @@
-Every map and data source SAR Geo reads, what each one is used for, and what it cannot tell you. Endpoints are taken from the code at 0.42.0 (`grep -rnoE "https?://[^\"' ]+" src/`).
+Every map and data source SAR Geo reads, what each one is used for, and what it cannot tell you. Endpoints are taken from the code at 0.43.0 (`grep -rnoE "https?://[^\"' ]+" src/`).
 
 **Only CalTopo and the optional satellite chips need a key.** Elevation, vegetation, roads, trails, hospitals and agency inventories are public and read without credentials, so a planner can stage ground without anyone issuing them a key. Nothing is ever written to any of these sources.
 
@@ -20,6 +20,28 @@ Every map and data source SAR Geo reads, what each one is used for, and what it 
 | [US Census TIGERweb](#us-census-tigerweb--is-the-point-in-the-us) | State boundaries | none | `nearest_medical_facilities` (is the point in the US) |
 | [Assignment norms corpus](#assignment-norms-corpus--what-real-assignments-look-like) | Measured sizes and shapes of past assignments | none (shipped) | `assignment_norms`, hasty flags, urban `target_acres` |
 | [PyPI](#pypi--updates) | Latest released version | none | `check_for_update`, the desktop extension launcher |
+
+## In code: names, cache folders and direct pulls
+
+Since 0.43.0 each source is a class in `sources/` (see [[Architecture]]). Its name is what [[list_data_sources, fetch_raster and query_features|Data-source-tools]] take, and its files are kept in a folder of that name under the cache.
+
+| Source | Name | Kind | Cache folder | Pulled directly with |
+|---|---|---|---|---|
+| USGS 3DEP | `usgs_3dep` | raster | `usgs_3dep/` | `fetch_raster` |
+| LANDFIRE EVT | `landfire_evt` | raster | `landfire_evt/` | `fetch_raster` |
+| CalTopo WMS layers | `caltopo_wms` | raster | `caltopo_wms/` | `fetch_raster` with a `layer` |
+| USGS NAIP | `usgs_naip` | raster | `usgs_naip/`, and each staged area's `imagery/` | `fetch_raster` |
+| Mapbox Satellite | `mapbox_satellite` | raster | `mapbox_satellite/` | `fetch_raster` |
+| Google Satellite | `google_satellite` | raster | `google_satellite/` | not pullable: landing-zone chips only |
+| OpenStreetMap | `osm` | features | `osm/` | `query_features`, filtered by tag |
+| Agency inventories | `agency_ways` | features | `agency_ways/`, and each staged area's `agency_ways.json` | `query_features`, filtered by inventory |
+| HIFLD Hospitals | `hifld_hospitals` | features | none | `query_features` |
+| OSRM | `osrm` | service | none | through `nearest_medical_facilities` |
+| TIGERweb | `tigerweb_states` | service | none | through `nearest_medical_facilities` |
+
+The CalTopo map API (`caltopo-state/`), the norms corpus (shipped in the package) and PyPI are read by their own tools and are not sources in this sense.
+
+**Upgrading from 0.42 or earlier** moves each source's files from the cache root into its folder the first time it is used: a rename on the same disk, never a download. Staged ground (`staged/`) stays where it is. An older release pinned in the extension writes at the old paths again, and the next 0.43 process moves those in too.
 
 ## Which tool reads what
 
@@ -43,7 +65,7 @@ Every map and data source SAR Geo reads, what each one is used for, and what it 
 | | |
 |---|---|
 | Service | `elevation.nationalmap.gov/arcgis/rest/services/3DEPElevation/ImageServer/exportImage` |
-| Module | `terrain/dem.py` |
+| Module | `sources/dem.py` |
 | Resolution | Best available, mosaicked: 1 m lidar where flown, about 10 m elsewhere |
 | Used for | Slope, aspect, landforms, cliffs, LZ grading, walking time (Tobler on each step's grade), litter grade limits, profiles, relief |
 
@@ -54,7 +76,7 @@ Every map and data source SAR Geo reads, what each one is used for, and what it 
 | | |
 |---|---|
 | Service | `edcintl.cr.usgs.gov/arcgis/rest/services/Landfire_LF2024/LF2024_EVT_CONUS/ImageServer/exportImage` |
-| Module | `terrain/evt.py`, code table shipped in `terrain/data/lf2024_evt.csv` |
+| Module | `sources/landfire.py`, code table shipped in `sources/data/lf2024_evt.csv`; read against the DEM in `terrain/evt.py` |
 | Resolution | 30 m |
 | Used for | Off-trail walking factor by lifeform (brush 0.4, timber 0.8, grass 0.9 ...) in the one movement model; sweep width; open water for LZ closures; vegetation on each footprint in `site_facts` |
 
@@ -65,7 +87,7 @@ Every map and data source SAR Geo reads, what each one is used for, and what it 
 | | |
 |---|---|
 | Endpoints | `overpass-api.de`, then `overpass.private.coffee` (override with `ZA_OVERPASS_URLS`) |
-| Module | `terrain/linear.py` |
+| Module | `sources/osm.py` (Overpass, the versioned query, tile cache); `terrain/linear.py` classifies what it fetched |
 | Query version | 5, stored with the data; older staged ground is topped up on its next reuse |
 | Used for | Trails and roads (hasty lines, egress exits, rings, LZ road fact, urban streets and arterials), waterways and shorelines (creek crossings, closures, LZ water), parking lots and public hardstand, power lines (LZ clearance), gates and access tags (egress), boundary classes |
 
@@ -90,7 +112,7 @@ What each query version added: 3 parking lots and hardstand; 4 distribution powe
 |---|---|
 | Endpoint | `https://{host}/api/{wms_token}/wms` |
 | Credential | `ZA_WMS_TOKEN`, from the API Access block on the CalTopo account page |
-| Module | `caltopo/wms.py` |
+| Module | `caltopo/wms.py`, as the `caltopo_wms` source in `sources/caltopo_wms.py` |
 
 | Layer | CalTopo name | Used for |
 |---|---|---|
@@ -111,7 +133,7 @@ What each query version added: 3 parking lots and hardstand; 4 distribution powe
 |---|---|
 | Mapbox | `api.mapbox.com/styles/v1/mapbox/satellite-v9/static/`, with `ZA_MAPBOX_TOKEN` |
 | Google | `maps.googleapis.com/maps/api/staticmap`, with `ZA_GOOGLE_MAPS_KEY` |
-| Module | `planning/chips.py` |
+| Module | `sources/static_imagery.py` |
 | Used for | Extra 200 m imagery chips around each landing zone, cut after the CalTopo chips, for a person or a vision model to look for boulders and trees the elevation model cannot see |
 
 Both are optional. Every chip carries an `attribution` field that must be shown beside it: "© Mapbox © OpenStreetMap © Maxar", "Imagery © Google", "CalTopo" or "CalTopo, USDA NAIP". Google's terms restrict how its static images may be used; a deployment must satisfy itself of that before setting the key. A key never appears in a log or warning.
@@ -121,7 +143,7 @@ Both are optional. Every chip carries an `attribution` field that must be shown 
 | | |
 |---|---|
 | Service | `imagery.nationalmap.gov/arcgis/rest/services/USGSNAIPImagery/ImageServer`, then `USGSNAIPPlus` (override with `ZA_NAIP_URLS`) |
-| Module | `planning/imagery.py` |
+| Module | `sources/naip.py`; the bare-corridor test is `planning/imagery.py` |
 | Used for | `unmarked_paths`: whether a candidate line runs along a corridor barer than the ground beside it (NDVI from red and near-infrared) |
 
 Since 0.42.0 this is a check reported on each line, not a sighting: it changes no tier or order.
@@ -136,7 +158,7 @@ Since 0.42.0 this is a check reported on each line, not a sighting: it changes n
 | BLM | `gis.blm.gov/arcgis/rest/services/transportation/BLM_Natl_GTLF_Public_Display/MapServer`, layers 0-7 (roads and trails by what they are managed for) |
 | USGS | `carto.nationalmap.gov/arcgis/rest/services/transportation/MapServer` (trails, 4WD roads, closed roads) |
 
-Module `planning/agency_ways.py`, read by `unmarked_paths`, cached per staged area.
+Module `sources/agency.py`, read by `unmarked_paths`, cached per staged area.
 
 **Used for.** Roads and trails an agency has on record that OpenStreetMap lacks - most usefully a closed Forest Service road that is still a walkable bench. Each record keeps its agency's own detail (maintenance level, surface, what BLM manages it for).
 
@@ -147,7 +169,7 @@ Module `planning/agency_ways.py`, read by `unmarked_paths`, cached per staged ar
 | | |
 |---|---|
 | Service | FEMA-maintained copy of the HIFLD Hospitals layer on ArcGIS Online (override with `ZA_HOSPITALS_URL`) |
-| Module | `planning/medical.py` |
+| Module | `sources/hifld.py`; ranked in `planning/medical.py` |
 | Used for | Open acute-care hospitals, adult and pediatric trauma levels, helipad flag, phone and address |
 
 HIFLD Open, the original home, was retired in 2025; this copy keeps the same fields. Helipads are cross-checked against OpenStreetMap `aeroway=helipad|heliport` within 300 m.
@@ -159,6 +181,7 @@ HIFLD Open, the original home, was retired in 2025; this copy keeps the same fie
 | | |
 |---|---|
 | Service | `router.project-osrm.org` (override with `ZA_OSRM_URL`) |
+| Module | `sources/osrm.py` |
 | Used for | Road distance and free-flow car time to each hospital, and `road_start`, where the point joins the road network |
 
 **Limits.** Free-flow time: no traffic, closures or lights and sirens. It starts at the nearest routable road, which may be private or across a river; a warning fires when that is over 200 m away. The default host is the OSRM project's public demo, meant for light use; an agency that leans on it should run its own instance.
@@ -168,6 +191,7 @@ HIFLD Open, the original home, was retired in 2025; this copy keeps the same fie
 | | |
 |---|---|
 | Service | `tigerweb.geo.census.gov/arcgis/rest/services/TIGERweb/...` States layer (override with `ZA_US_STATES_URL`) |
+| Module | `sources/tigerweb.py` |
 | Used for | `point.in_us`: the hospital list is US-only, so a point in Canada, Mexico or offshore is warned of rather than sent to a far US hospital |
 
 **Limits.** State polygons stop at the shoreline, so a point offshore reads as outside. A failed lookup is a warning and `in_us` is null; hospitals are still returned.

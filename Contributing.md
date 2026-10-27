@@ -27,13 +27,17 @@ The last line turns on the repository's git hooks, once per clone.
 .venv/bin/python -m pytest -q -m "not live"
 ```
 
-Live tests hit the network and are opt-in. Three tests hold the architecture in place:
+Live tests hit the network and are opt-in. These tests hold the architecture in place:
 
 | Test | What it holds |
 |---|---|
 | `tests/test_layering.py` | Imports point down the layers only; infra loads no domain module |
 | `tests/test_tool_registration.py` | Every wrapper has its function's parameters, forwards each by keyword, and is registered under the tool's name with its layer tag |
 | `tests/test_plain_functions.py` | A direct call answers as the MCP call does |
+| `tests/test_source_contract.py` | Every data source has complete info, an endpoint that can be overridden, a key that never shows, and an answer of its kind's shape |
+| `tests/test_source_pins.py` | Every source's cache file names and the Overpass query text, pinned |
+| `tests/test_network_access.py` | No module outside infra sends an HTTP request |
+| `tests/conftest.py` | Any test not marked `live` that reaches the network fails, even if the code swallowed the error |
 
 ## No real search data
 
@@ -113,6 +117,19 @@ One-time setup for a new maintainer: on pypi.org, add a trusted publisher for pr
 5. Unknown is null, never zero; a missing input is a warning. No warning names a local path, URL or credential.
 6. Add the tool to the table in `AGENTS.md` and to the wiki.
 7. Add the `# <version>:` block.
+
+## Adding a data source
+
+A new external service is a class in `sources/`, never a request made from a tool or a planning module (`tests/test_network_access.py` refuses that).
+
+1. Pick its kind by what it gives: `RasterSource` (an image of an area), `FeatureSource` (GeoJSON features) or `ServiceSource` (anything else).
+2. Write one module in `sources/`: the subclass, its `SourceInfo` (name, provider, default endpoint and override variable, key variable, attribution, coverage, `pullable`), and the kind's one method. Fetch through `sources.base.http_get` or your own retry policy; raise `SourceUnavailable` on failure, never return an empty answer.
+3. Keep files in `self.folder()` (`<cache>/<name>/`).
+4. Add the module to `sources.MODULES`.
+5. Add a `FAKE_CALLS` entry to `tests/test_source_contract.py` that runs it once against a fake transport. The contract test does the rest.
+6. Add it to the [[Data sources|Data-sources]] page, with what it is used for and what it cannot tell you.
+
+What the data means for a search belongs in a domain module that reads the source, not in the source.
 
 ## See also
 

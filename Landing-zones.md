@@ -12,7 +12,7 @@
 
 ## How it works
 
-Domain module: `planning/lz.py`. The tree check is `terrain/trees.py`; the keyed imagery requests are `planning/chips.py`.
+Domain module: `planning/lz.py`. The tree check is `terrain/trees.py`; the keyed imagery requests are `sources/static_imagery.py`.
 
 - **Pixel size.** Ground coarser than 3 m per pixel is refused, naming the pixel size. At the default raster (about 3.9 m) a 25 m circle is a handful of cells and the fit is noise.
 - **Canopy.** It reads the CalTopo NAIP false-colour (CIR) panel, fetching it through the WMS when the ground lacks it. A cell is vegetated on the proxy `(R−G)/(R+G)`. One- and two-cell specks are ignored for fitting.

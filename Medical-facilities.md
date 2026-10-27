@@ -10,7 +10,7 @@ Three scenarios call it as their `medical` section: [[plan_medevac|Plan-medevac]
 
 ## How it works
 
-Domain module: `src/sar_geo_mcp/planning/medical.py`. Feature wrapper: `src/sar_geo_mcp/features/medical.py`.
+Domain module: `src/sar_geo_mcp/planning/medical.py`. Feature wrapper: `src/sar_geo_mcp/features/medical.py`. Data sources: `sources/hifld.py` (hospitals), `sources/osrm.py` (road times), `sources/tigerweb.py` (is the point in the US) and `sources/osm.py` (helipads).
 
 1. **Check the inputs.** A point outside -90..90 / -180..180, or a parameter outside its range, is refused before any network call (`check_params`).
 2. **Is the point in the US?** One query to the US Census TIGERweb States layer (states, DC, Puerto Rico and the island areas). The hospital list is US-only, so a point outside gets a warning first.

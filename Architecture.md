@@ -37,9 +37,23 @@ flowchart TD
 | Feature | A multi-step answer to one planning question; usually returns a candidate set | `features/` | `lz_candidates` |
 | Component | A building block with one purpose; cheap and predictable | `components/` | `parse_coordinate` |
 | Domain | The SAR logic: what a ridge is, how an LZ is graded, how fast a walker moves | `terrain/`, `coverage/`, `planning/`, `staging.py`, `prefetch.py`, `handles.py`, `coords.py` | `planning/lz.py` |
-| Infra | Plumbing with no SAR knowledge | `net.py`, `net_errors.py`, `config.py`, `cache/`, `tiles.py`, `geo.py`, `updates.py`, CalTopo session, state, reader and WMS transport | `cache/atomic.py` |
+| Infra | Plumbing with no SAR knowledge | `sources/` (every external data source), `net.py`, `net_errors.py`, `config.py`, `cache/`, `tiles.py`, `geo.py`, `updates.py`, CalTopo session, state, reader and WMS transport | `sources/osm.py` |
 
-The tool counts in version 0.42.0 are 27 components, 13 features and 4 scenarios. `tests/test_layering.py` holds the authoritative `INFRA` set. Everything else outside the tool layers and the wiring (`server`, `context`) is domain.
+The tool counts in version 0.43.0 are 30 components, 13 features and 4 scenarios. `tests/test_layering.py` holds the authoritative `INFRA` set. Everything else outside the tool layers and the wiring (`server`, `context`) is domain.
+
+## Data sources
+
+Every external service is a class in `sources/`, built on `sources/base.py`. A source fetches, caches and returns the service's own data; what that data means for a search stays in domain. There are three kinds, by the shape of the answer:
+
+| Kind | Method | Returns | Sources |
+|---|---|---|---|
+| Raster | `fetch(area, width_px, height_px)` | A georeferenced image file | `usgs_3dep`, `landfire_evt`, `caltopo_wms`, `usgs_naip`, `mapbox_satellite`, `google_satellite` |
+| Features | `query(area, filters, limit)` | GeoJSON features | `osm`, `agency_ways`, `hifld_hospitals` |
+| Service | `call(**params)` | JSON | `osrm`, `tigerweb_states` |
+
+Each class carries a `SourceInfo`: its name, provider, endpoint and the environment variable that overrides it, the key variable (never the key), attribution, coverage, and whether Claude may pull it directly. A failure raises `SourceUnavailable`, which names the failure's type and status, never a URL or a key, and is never an empty answer. See [[Data sources|Data-sources]] for what each one is used for, and [[Contributing]] for adding one.
+
+Two tests keep it that way: `tests/test_network_access.py` fails when a module outside infra sends an HTTP request, and `tests/conftest.py` fails any test (not marked `live`) that reaches the network.
 
 ## The rules
 
@@ -152,6 +166,7 @@ Why one session per map: the CalTopo library behind the reader leaves a thread b
 | component | `components/candidates.py` | `get_candidate`, `caltopo_export` | [[Candidates and norms\|Candidates-and-norms]] |
 | component | `components/cache.py` | `prefetch_map`, `cache_status`, `evict_cache` | [[Offline cache\|Offline-cache]] |
 | component | `components/setup.py` | `key_status`, `check_for_update` | [[Setup and files\|Setup-and-files]] |
+| component | `components/sources.py` | `list_data_sources`, `fetch_raster`, `query_features` | [[Data source tools\|Data-source-tools]] |
 | component | `components/files.py` | `save_export` | [[Setup and files\|Setup-and-files]] |
 | feature | `features/hasty.py` | `hasty_candidates` | [[Hasty lines and boundaries\|Hasty-lines-and-boundaries]] |
 | feature | `features/boundary.py` | `describe_boundary` | [[Hasty lines and boundaries\|Hasty-lines-and-boundaries]] |
@@ -177,14 +192,15 @@ What every scenario shares - sections, `include`, `overrides`, staging, exports,
 |---|---|
 | `server.py` | The MCP adapter: builds the context, registers the three layers, moves stdout logging to stderr |
 | `context.py` | `ServerContext` and `mcp_tool`, the one way a wrapper is registered |
-| `components/` | 27 component tools in 10 modules |
+| `components/` | 30 component tools in 11 modules |
 | `features/` | 13 feature tools in 11 modules, plus `_sets.py` (shared candidate-set helpers) |
 | `scenarios/` | 4 scenarios and `_sections.py`, the shared scenario helpers |
-| `planning/` | Domain: areas, candidate sets, boundaries, corridors, parking, LZ, egress, site, rasters, rings, populated and urban blocks, export, medical, agency inventories, imagery |
-| `terrain/` | Domain: DEM, hydrology, slope, vegetation, feature detectors, lineaments, trees, the movement model, unmarked paths |
+| `sources/` | Infra: one class per external data source - elevation, vegetation, CalTopo layers, NAIP, Mapbox, Google, OpenStreetMap, agency inventories, hospitals, road router, state lookup - each with its own cache folder |
+| `planning/` | Domain: areas, candidate sets, boundaries, corridors, parking, LZ, egress, site, rasters, rings, populated and urban blocks, export, medical ranking, the bare-corridor test |
+| `terrain/` | Domain: hydrology, slope, vegetation read against the DEM, way classification, feature detectors, lineaments, trees, the movement model, unmarked paths |
 | `coverage/` | Domain: GPS tracks to swept area and coverage |
 | `caltopo/` | CalTopo map reader, session, state and WMS (infra); assignment parsing (domain) |
-| `cache/` | Infra: atomic writes, the age and size index, eviction |
+| `cache/` | Infra: atomic writes, the age and size index, eviction, one folder per source (`layout.py`) |
 | `staging.py`, `prefetch.py`, `handles.py`, `coords.py` | Domain: stage ground, prefetch a map, resolve handles, read coordinates |
 | `config.py`, `net.py`, `net_errors.py`, `tiles.py`, `geo.py`, `updates.py` | Infra: settings, retries, tile grid, coordinate maths, version checks |
 

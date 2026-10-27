@@ -136,6 +136,7 @@ The package does not read a `.env` file by itself. When running from source, exp
 | Files you ask to save (exports, chips) | `~/Documents/sar_geo/<chat folder>`, one subfolder per chat (`SAR_GEO_EXPORTS_DIR`) | Somewhere you can find them. See [[save_export\|Setup-and-files]]. |
 | Downloaded terrain, under the extension | `~/Library/Caches/sar_geo` on macOS, `%LOCALAPPDATA%\sar_geo\cache` on Windows | It can grow to a few GB and is downloaded again if deleted, so it stays out of Documents, which many people sync to the cloud |
 | Downloaded terrain, from source | `ZA_CACHE_DIR`, or `./cache` in the directory the server starts in | |
+| Inside the cache | One folder per data source (`usgs_3dep/`, `osm/`, `caltopo_wms/` ...), plus `staged/` and `caltopo-state/` | Since 0.43.0; an older cache is moved in on first use, not downloaded again |
 
 The cache directory is always made absolute, with `~`, `${HOME}` and `${DOCUMENTS}` filled in, so every path a tool returns names a real place. Tools write their files (export GeoJSON, chips) inside the cache; `save_export` copies one out to the exports folder. See [[Offline cache|Offline-cache]] for filling and trimming the cache.
 

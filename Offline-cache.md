@@ -25,6 +25,7 @@ flowchart LR
 ## How it works
 
 - **The cache directory** is `ZA_CACHE_DIR`. From source it defaults to `./cache` where the server starts; under the Claude Desktop extension it is the system cache folder (`~/Library/Caches/sar_geo` on macOS, `%LOCALAPPDATA%\sar_geo\cache` on Windows). See [[Install and keys|Install-and-keys]].
+- **One folder per source** (since 0.43.0): `usgs_3dep/`, `landfire_evt/`, `osm/`, `caltopo_wms/` and the rest, each named for its source, beside `staged/` (staged ground) and `caltopo-state/` (map reads). A cache from an older release is moved into these folders the first time each source is used - a rename, never a download. See [[Data sources|Data-sources]].
 - **An index** (`cache/index.py`, an SQLite file in the cache) records each file's tier, layer, size and last use. The index is metadata, not truth: a broken index never fails a download; the cost is a slightly wrong size report.
 - **Two tiers:**
 

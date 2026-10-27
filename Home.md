@@ -1,6 +1,6 @@
 **SAR Geo** (`sar-geo-mcp`) is an MCP server of read-only geospatial tools for search and rescue planning over [CalTopo](https://caltopo.com) maps. It measures ground; the planner judges it. Nothing it does writes to CalTopo.
 
-This wiki describes version **0.42.0**: 44 tools in three layers - 27 components, 13 features and 4 scenarios. Start with a scenario page if you have a situation, a feature page if you have one question, and [[Install and keys|Install-and-keys]] if you have neither yet.
+This wiki describes version **0.43.0**: 47 tools in three layers - 30 components, 13 features and 4 scenarios. Start with a scenario page if you have a situation, a feature page if you have one question, and [[Install and keys|Install-and-keys]] if you have neither yet.
 
 ## Getting started
 
@@ -48,6 +48,7 @@ This wiki describes version **0.42.0**: 44 tools in three layers - 27 components
 | [[Candidates and norms\|Candidates-and-norms]] | What do real assignments look like? One candidate in full; a file CalTopo imports | `assignment_norms`, `get_candidate`, `caltopo_export` |
 | [[Offline cache\|Offline-cache]] | Will this ground still be here with no signal? | `prefetch_map`, `cache_status`, `evict_cache` |
 | [[Setup and files\|Setup-and-files]] | Are my keys working, am I up to date, where is my file? | `key_status`, `check_for_update`, `save_export` |
+| [[Data source tools\|Data-source-tools]] | What does one source hold for this area, as it gives it? Raw data, without the planning tools' checks | `list_data_sources`, `fetch_raster`, `query_features` |
 
 ## One planning session, end to end
 

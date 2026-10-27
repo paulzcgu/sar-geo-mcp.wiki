@@ -1,1 +1,1 @@
-Describes sar-geo-mcp 0.42.0. The planning tools measure; the planner judges. Nothing here writes to CalTopo. · [Repository](https://github.com/paulzcgu/sar-geo-mcp) · [Releases](https://github.com/paulzcgu/sar-geo-mcp/releases)
+Describes sar-geo-mcp 0.43.0. The planning tools measure; the planner judges. Nothing here writes to CalTopo. · [Repository](https://github.com/paulzcgu/sar-geo-mcp) · [Releases](https://github.com/paulzcgu/sar-geo-mcp/releases)

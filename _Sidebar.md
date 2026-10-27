@@ -34,6 +34,7 @@
 - [[Candidates and norms|Candidates-and-norms]]
 - [[Offline cache|Offline-cache]]
 - [[Setup and files|Setup-and-files]]
+- [[Data source tools|Data-source-tools]]
 
 **Project**
 - [[Contributing]]
